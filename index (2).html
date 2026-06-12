@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Commande — Cagettes de légumes</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <script src="https://www.google.com/recaptcha/api.js" async defer></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --ink: #1c2b1a;
+      --green: #6aab3a;
+      --green-dark: #4e8a28;
+      --green-light: #d4edbc;
+      --cream: #f7faf4;
+      --confirm: #2e7d5e;
+      --confirm-bg: #e8f5ef;
+      --red: #c0392b;
+      --border: #d3e8c8;
+      --shadow: 0 4px 40px rgba(28,43,26,.10);
+    }
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--cream);
+      min-height: 100vh;
+      display: flex; align-items: flex-start; justify-content: center;
+      padding: 40px 16px 60px;
+      background-image:
+        radial-gradient(ellipse at 85% 5%, #d4edbc44 0%, transparent 55%),
+        radial-gradient(ellipse at 5% 95%, #6aab3a18 0%, transparent 50%);
+    }
+    .card {
+      background: #fff; border-radius: 22px;
+      box-shadow: var(--shadow), 0 0 0 1px var(--border);
+      width: 100%; max-width: 580px; overflow: hidden;
+      animation: fadeUp .5s cubic-bezier(.22,1,.36,1) both;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform:translateY(22px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .card-header { background:var(--ink); padding:36px 36px 28px; position:relative; overflow:hidden; }
+    .card-header::before {
+      content:'🥦'; position:absolute; right:28px; top:50%; transform:translateY(-50%);
+      font-size:5rem; opacity:.1; pointer-events:none;
+    }
+    .card-header h1 { font-family:'Playfair Display',serif; color:#fff; font-size:1.85rem; line-height:1.2; margin-bottom:6px; }
+    .card-header p { color:#8fa88a; font-size:.88rem; font-weight:300; line-height:1.5; }
+    .badge { display:inline-block; background:var(--green); color:#fff; font-weight:700; font-size:.7rem; letter-spacing:.07em; text-transform:uppercase; padding:4px 11px; border-radius:20px; margin-bottom:14px; }
+    .body { padding:32px 36px 36px; }
+    .section-title { font-family:'Playfair Display',serif; font-size:1rem; color:var(--ink); margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+    .section-title .num { width:26px; height:26px; background:var(--ink); color:#fff; border-radius:50%; font-size:.72rem; display:flex; align-items:center; justify-content:center; font-weight:700; flex-shrink:0; }
+    .divider { border:none; border-top:1px solid var(--border); margin:24px 0; }
+    .offers { display:flex; flex-direction:column; gap:12px; }
+    .offer-card {
+      border:1.5px solid var(--border); border-radius:14px;
+      padding:16px 18px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+      transition:border-color .2s, box-shadow .2s; background:var(--cream);
+    }
+    .offer-card:hover { border-color:var(--green); box-shadow:0 2px 14px rgba(106,171,58,.18); }
+    .offer-name { font-weight:700; color:var(--ink); font-size:.97rem; }
+    .offer-price { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--green); font-weight:700; }
+    .offer-desc { font-size:.79rem; color:#7a9472; margin-top:3px; line-height:1.45; }
+    .offer-tag { display:inline-block; font-size:.68rem; font-weight:600; background:var(--green-light); color:var(--green-dark); padding:2px 7px; border-radius:8px; margin-top:5px; }
+    .qty-control { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+    .qty-btn {
+      width:34px; height:34px; border-radius:50%; border:1.5px solid var(--border); background:#fff;
+      font-size:1.2rem; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink);
+      transition:background .15s, border-color .15s, transform .1s;
+    }
+    .qty-btn:hover { background:var(--green); color:#fff; border-color:var(--green); transform:scale(1.1); }
+    .qty-val { font-weight:700; font-size:1.05rem; min-width:22px; text-align:center; color:var(--ink); }
+    .total-bar { background:var(--ink); color:#fff; border-radius:13px; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; margin-top:16px; }
+    .total-label { font-size:.85rem; opacity:.65; }
+    .total-amount { font-family:'Playfair Display',serif; font-size:1.6rem; color:var(--green-light); }
+    .field { margin-bottom:16px; }
+    .field label { display:block; font-size:.82rem; font-weight:600; color:var(--ink); margin-bottom:6px; }
+    .field input {
+      width:100%; border:1.5px solid var(--border); border-radius:10px;
+      padding:11px 14px; font-family:'DM Sans',sans-serif; font-size:.95rem;
+      color:var(--ink); background:var(--cream); transition:border-color .2s, box-shadow .2s; outline:none;
+    }
+    .field input:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(106,171,58,.15); background:#fff; }
+    .field input.error { border-color:var(--red); }
+    .err-msg { color:var(--red); font-size:.78rem; margin-top:4px; display:none; }
+    .field input.error ~ .err-msg { display:block; }
+    .cal-loading { padding: 24px; text-align: center; color: #7a9472; font-size: .88rem; }
+    .cal-error { padding: 16px; background: #fff5f5; border: 1.5px solid #f5b5b5; border-radius: 10px; color: #b03030; font-size: .85rem; }
+    .cal-wrap { background: var(--cream); border: 1.5px solid var(--border); border-radius: 14px; padding: 16px; }
+    .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-month { font-weight: 700; font-size: 1rem; color: var(--ink); text-transform: capitalize; }
+    .cal-nav { background: #fff; border: 1.5px solid var(--border); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all .2s; }
+    .cal-nav:hover:not(:disabled) { background: var(--green); color: #fff; border-color: var(--green); }
+    .cal-nav:disabled { opacity: .3; cursor: not-allowed; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day-name { font-size: .7rem; font-weight: 700; color: #7a9472; text-align: center; padding: 6px 0; text-transform: uppercase; }
+    .cal-day {
+      aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+      border-radius: 8px; font-size: .85rem; cursor: pointer;
+      background: #fff; border: 1.5px solid var(--border);
+      transition: all .15s; user-select: none;
+    }
+    .cal-day:hover.available { border-color: var(--green); background: var(--green-light); }
+    .cal-day.empty { background: transparent; border: none; cursor: default; }
+    .cal-day.disabled { background: #f5f5f5; color: #ccc; cursor: not-allowed; border-style: dashed; }
+    .cal-day.full { background: #ffebeb; color: #c0392b; cursor: not-allowed; text-decoration: line-through; }
+    .cal-day.selected { background: var(--green); color: #fff; border-color: var(--green); font-weight: 700; }
+    .cal-day.available { color: var(--ink); font-weight: 600; }
+    .cal-legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: .72rem; color: #7a9472; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); }
+    .cal-legend-item { display: flex; align-items: center; gap: 5px; }
+    .cal-legend-swatch { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--border); }
+    .cal-legend-swatch.av { background: #fff; }
+    .cal-legend-swatch.di { background: #f5f5f5; border-style: dashed; }
+    .cal-legend-swatch.fu { background: #ffebeb; }
+    .cal-legend-swatch.se { background: var(--green); border-color: var(--green); }
+    .cal-time-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); display: none; }
+    .cal-time-section.visible { display: block; }
+    .cal-time-title { font-size: .88rem; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+    .cal-times { display: flex; flex-wrap: wrap; gap: 8px; }
+    .cal-time-btn {
+      padding: 8px 14px; border-radius: 8px; border: 1.5px solid var(--border);
+      background: #fff; font-family: inherit; font-size: .88rem; font-weight: 600;
+      color: var(--ink); cursor: pointer; transition: all .15s;
+    }
+    .cal-time-btn:hover:not(:disabled) { border-color: var(--green); background: var(--green-light); }
+    .cal-time-btn.selected { background: var(--green); color: #fff; border-color: var(--green); }
+    .cal-time-btn:disabled { opacity: .4; cursor: not-allowed; text-decoration: line-through; }
+    .slot-confirmed {
+      background:var(--confirm-bg); border:1.5px solid var(--confirm);
+      border-radius:10px; padding:11px 15px; font-size:.85rem;
+      color:var(--confirm); font-weight:600;
+      display:none; align-items:center; gap:8px; margin-top:12px;
+    }
+    .slot-confirmed.visible { display:flex; }
+    /* Options lieu / paiement */
+    .payment-options { display:flex; flex-direction:column; gap:10px; }
+    .pay-option {
+      border:1.5px solid var(--border); border-radius:13px; padding:15px 16px;
+      cursor:pointer; display:flex; align-items:center; gap:14px;
+      transition:border-color .2s, background .2s; background:var(--cream); user-select:none;
+    }
+    .pay-option:hover { border-color:var(--green); box-shadow:0 2px 10px rgba(106,171,58,.12); }
+    .pay-option.selected { border-color:var(--ink); background:#f1f9ec; }
+    .pay-option input[type=radio] { display:none; }
+    .pay-icon { width:42px; height:42px; border-radius:11px; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0; }
+    .pay-option.selected .pay-icon { background:var(--green); }
+    .pay-title { font-weight:700; font-size:.93rem; color:var(--ink); }
+    .pay-sub { font-size:.78rem; color:#7a9472; margin-top:2px; }
+    .pay-check { margin-left:auto; width:22px; height:22px; border-radius:50%; border:1.5px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:.8rem; color:transparent; transition:all .2s; }
+    .pay-option.selected .pay-check { border-color:var(--ink); background:var(--ink); color:#fff; }
+    /* Bouton */
+    .btn-submit {
+      width:100%; background:var(--green); color:#fff; border:none;
+      border-radius:14px; padding:17px; font-family:'Playfair Display',serif;
+      font-size:1.1rem; font-weight:700; cursor:pointer; margin-top:22px;
+      transition:background .2s, transform .1s, box-shadow .2s;
+      box-shadow:0 4px 20px rgba(106,171,58,.35);
+      display:flex; align-items:center; justify-content:center; gap:10px;
+    }
+    .btn-submit:hover { background:var(--green-dark); transform:translateY(-1px); box-shadow:0 6px 26px rgba(106,171,58,.5); }
+    .btn-submit:active { transform:translateY(0); }
+    .btn-submit:disabled { opacity:.55; cursor:not-allowed; transform:none; }
+    .spinner { width:18px; height:18px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; display:none; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .legal { font-size:.74rem; color:#aac0a2; text-align:center; margin-top:13px; line-height:1.6; }
+    .success-screen { display:none; padding:52px 36px; text-align:center; }
+    .success-screen.visible { display:block; animation:fadeUp .4s ease both; }
+    .success-icon { font-size:4rem; margin-bottom:16px; }
+    .success-screen h2 { font-family:'Playfair Display',serif; font-size:1.7rem; color:var(--ink); margin-bottom:10px; }
+    .success-screen p { font-size:.9rem; color:#5a7a55; line-height:1.7; }
+    .success-detail { background:var(--cream); border:1.5px solid var(--border); border-radius:12px; padding:16px 20px; margin-top:20px; text-align:left; font-size:.85rem; color:var(--ink); line-height:1.9; }
+    /* Marchés — option C */
+    .marche-ligne {
+      border:1.5px solid var(--border); border-radius:10px; padding:12px 16px;
+      display:flex; align-items:center; gap:12px;
+      background:var(--cream); cursor:pointer;
+      transition:border-color .2s, background .2s; user-select:none;
+    }
+    .marche-ligne:hover { border-color:var(--green); box-shadow:0 2px 10px rgba(106,171,58,.12); }
+    .marche-ligne.selected { border-color:var(--ink); background:#f1f9ec; }
+    .date-badge {
+      background:var(--ink); color:#a8d878; border-radius:8px;
+      padding:6px 10px; text-align:center; flex-shrink:0; min-width:52px;
+    }
+    .date-badge .dnum { font-size:1.2rem; font-weight:700; line-height:1; }
+    .date-badge .dmois { font-size:.62rem; text-transform:uppercase; letter-spacing:.05em; opacity:.8; }
+    .marche-ligne .ml-info { flex:1; }
+    .marche-ligne .ml-ville { font-weight:700; font-size:.93rem; color:var(--ink); }
+    .marche-ligne .ml-horaire { font-size:.78rem; color:#7a9472; margin-top:2px; }
+    .marche-ligne .ml-arrow { margin-left:auto; color:#7a9472; font-size:.85rem; transition:color .2s; }
+    .marche-ligne.selected .ml-arrow { color:var(--green); }
+    @media(max-width:480px) {
+      .body, .card-header { padding-left:20px; padding-right:20px; }
+      .card-header h1 { font-size:1.5rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div class="badge">🌿 Commande en ligne</div>
+    <h1>Réservez votre cagette</h1>
+    <p>Légumes frais de saison — composition selon récolte du jour.</p>
+  </div>
+
+  <div class="body" id="form-body">
+
+    <!-- 1 — Offres -->
+    <div class="section-title"><span class="num">1</span> Choisissez votre cagette</div>
+    <div class="offers">
+      <div class="offer-card">
+        <div class="offer-info">
+          <div class="offer-name">Offre Standard</div>
+          <div class="offer-price">10 €</div>
+          <div class="offer-desc">Cagette garnie de légumes de saison,<br/>composition selon récolte du jour.</div>
+          <span class="offer-tag">🥕 Saison</span>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQty('standard',-1)" type="button">−</button>
+          <span class="qty-val" id="qty-standard">0</span>
+          <button class="qty-btn" onclick="changeQty('standard',1)" type="button">+</button>
+        </div>
+      </div>
+      <div class="offer-card">
+        <div class="offer-info">
+          <div class="offer-name">Offre Familiale</div>
+          <div class="offer-price">20 €</div>
+          <div class="offer-desc">Cagette XXL de légumes de saison,<br/>composition selon récolte du jour.</div>
+          <span class="offer-tag">👨‍👩‍👧‍👦 Famille</span>
+        </div>
+        <div class="qty-control">
+          <button class="qty-btn" onclick="changeQty('familiale',-1)" type="button">−</button>
+          <span class="qty-val" id="qty-familiale">0</span>
+          <button class="qty-btn" onclick="changeQty('familiale',1)" type="button">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="total-bar">
+      <span class="total-label">Total à régler</span>
+      <span class="total-amount" id="total-display">0 €</span>
+    </div>
+
+    <hr class="divider"/>
+
+    <!-- 2 — Coordonnées -->
+    <div class="section-title"><span class="num">2</span> Vos coordonnées</div>
+    <div class="field">
+      <label for="name">Nom complet</label>
+      <input type="text" id="name" placeholder="Jean Dupont" autocomplete="name"/>
+      <div class="err-msg">Veuillez entrer votre nom.</div>
+    </div>
+    <div class="field">
+      <label for="phone">Numéro de téléphone</label>
+      <input type="tel" id="phone" placeholder="+33 6 12 34 56 78" autocomplete="tel"/>
+      <div class="err-msg">Veuillez entrer un numéro valide.</div>
+    </div>
+
+    <hr class="divider"/>
+
+    <!-- 3 — Lieu de retrait -->
+    <div class="section-title"><span class="num">3</span> Lieu de retrait</div>
+    <div class="payment-options" id="lieu-options">
+      <label class="pay-option" id="lieu-givry" onclick="selectLieu('givry', null, null)">
+        <input type="radio" name="lieu" value="givry"/>
+        <div class="pay-icon">🏡</div>
+        <div class="pay-info">
+          <div class="pay-title">Givry-en-Argonne</div>
+          <div class="pay-sub">12 rue des Francs Bourgeois — 51330 Givry</div>
+        </div>
+        <div class="pay-check">✓</div>
+      </label>
+      <div id="marches-lieu-list"></div>
+    </div>
+
+    <hr class="divider"/>
+
+    <!-- 4 — Date de retrait -->
+    <div id="cal-section">
+      <div class="section-title"><span class="num">4</span> Choisissez votre date de retrait</div>
+      <p id="cal-subtitle" style="font-size:.82rem;color:#7a9472;margin-bottom:12px;line-height:1.5;">Sélectionnez la date et l'heure auxquelles vous viendrez chercher votre cagette.</p>
+
+      <div id="cal-container">
+        <div class="cal-loading">⏳ Chargement du calendrier...</div>
+      </div>
+
+      <div class="slot-confirmed" id="slot-confirmed">
+        <span>✅ Créneau sélectionné : <strong id="creneau-display"></strong></span>
+      </div>
+      <hr class="divider"/>
+    </div>
+
+    <!-- 5 — Paiement -->
+    <div class="section-title"><span class="num">5</span> Mode de paiement</div>
+    <div class="payment-options">
+      <label class="pay-option" id="pay-online" onclick="selectPay('online')">
+        <input type="radio" name="payment" value="online"/>
+        <div class="pay-icon">💳</div>
+        <div class="pay-info">
+          <div class="pay-title">Paiement en ligne</div>
+          <div class="pay-sub">Sécurisé via Stripe — carte bancaire</div>
+        </div>
+        <div class="pay-check">✓</div>
+      </label>
+      <label class="pay-option" id="pay-place" onclick="selectPay('place')">
+        <input type="radio" name="payment" value="place"/>
+        <div class="pay-icon">🏪</div>
+        <div class="pay-info">
+          <div class="pay-title">Paiement sur place</div>
+          <div class="pay-sub">Espèces ou CB acceptés</div>
+        </div>
+        <div class="pay-check">✓</div>
+      </label>
+    </div>
+
+    <!-- reCAPTCHA -->
+    <div class="g-recaptcha" data-sitekey="6LdqYsQsAAAAAFM_Js9HNlWrMCrumhdaphE2Ei-Y" style="margin-top:20px;"></div>
+
+    <button class="btn-submit" type="button" id="btn-submit" onclick="submitForm()">
+      <span id="btn-label">Valider ma commande →</span>
+      <span class="spinner" id="spinner"></span>
+    </button>
+
+    <p class="legal">En validant, vous acceptez nos <a href="/mentions-legales.html" style="color:#6aab3a;text-decoration:underline;">conditions générales de vente</a>.<br/>Données protégées conformément au RGPD — <a href="/mentions-legales.html" style="color:#6aab3a;text-decoration:underline;">Mentions légales</a></p>
+  </div>
+
+  <!-- Succès -->
+  <div class="success-screen" id="success-screen">
+    <div class="success-icon">🎉</div>
+    <h2>Commande confirmée !</h2>
+    <p id="success-msg"></p>
+    <div class="success-detail" id="success-detail"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ═══════════════════════════════════════════════════════════
+  // 🔧 CONFIGURATION
+  // ═══════════════════════════════════════════════════════════
+  const CONFIG = {
+    backend_url: 'https://cagettes.onrender.com',
+  };
+  // ═══════════════════════════════════════════════════════════
+
+  const PRICES = { standard: 10, familiale: 20 };
+  const LABELS = { standard: 'Offre Standard (10 €)', familiale: 'Offre Familiale (20 €)' };
+  const JOURS_FR = ['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
+  const JOURS_AFFICHE = ['L','M','M','J','V','S','D'];
+
+  let qty = { standard: 0, familiale: 0 };
+  let selectedPay = null;
+  let selectedLieu = null;    // 'givry' ou l'id du marché
+  let selectedMarcheId = null;
+  let selectedMarcheVille = null;
+  let dispoData = null;
+  let currentMonth = new Date();
+  currentMonth.setDate(1);
+  let selectedDate = null;
+  let selectedTime = null;
+  let marchesData = [];
+
+  // ═══════════════════════════════════════════════════════════
+  // LECTURE DES PARAMÈTRES URL
+  // Exemple : ?lieu=marche&marche_ville=Paris&marche_id=42
+  // ═══════════════════════════════════════════════════════════
+  function lireParamsURL() {
+    const params = new URLSearchParams(window.location.search);
+    const lieu = params.get('lieu');
+    const marcheVille = params.get('marche_ville');
+    const marcheId = params.get('marche_id');
+
+    if (lieu === 'marche' && marcheVille) {
+      // On stocke pour pré-sélectionner une fois les marchés chargés
+      window._preselectMarche = { ville: marcheVille, id: marcheId };
+    }
+    // Si lieu absent ou 'givry' → on sélectionne Givry par défaut
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // QUANTITÉS & PAIEMENT
+  // ═══════════════════════════════════════════════════════════
+  window.changeQty = function(key, delta) {
+    qty[key] = Math.max(0, qty[key] + delta);
+    document.getElementById('qty-' + key).textContent = qty[key];
+    const total = qty.standard * PRICES.standard + qty.familiale * PRICES.familiale;
+    document.getElementById('total-display').textContent = total + ' €';
+    if (dispoData) renderCalendar();
+  };
+
+  window.selectPay = function(val) {
+    selectedPay = val;
+    document.getElementById('pay-online').classList.toggle('selected', val === 'online');
+    document.getElementById('pay-place').classList.toggle('selected', val === 'place');
+  };
+
+  // ═══════════════════════════════════════════════════════════
+  // LIEU DE RETRAIT
+  // ═══════════════════════════════════════════════════════════
+  // Appelée depuis les cards marchés générées dynamiquement
+  window.choisirMarche = function(el) {
+    const id = el.dataset.marcheId;
+    const ville = el.dataset.marcheVille;
+    selectLieu('marche', id, ville);
+  };
+
+  window.selectLieu = function(type, marcheId, marcheVille) {
+    selectedLieu = type;
+    selectedMarcheId = marcheId || null;
+    selectedMarcheVille = marcheVille || null;
+
+    // Reset visuel des options lieu
+    document.getElementById('lieu-givry').classList.toggle('selected', type === 'givry');
+    document.querySelectorAll('.lieu-marche-option').forEach(el => {
+      el.classList.toggle('selected', String(el.dataset.marcheId) === String(marcheId));
+    });
+
+    const calSection = document.getElementById('cal-section');
+    const slotConfirmed = document.getElementById('slot-confirmed');
+
+    if (type === 'givry') {
+      // Givry → calendrier visible, reset date/heure
+      calSection.style.display = 'block';
+      document.getElementById('cal-subtitle').textContent =
+        "Sélectionnez la date et l'heure auxquelles vous viendrez chercher votre cagette à Givry-en-Argonne.";
+      selectedDate = null;
+      selectedTime = null;
+      slotConfirmed.classList.remove('visible');
+    } else {
+      // Marché → on cache le calendrier et on pré-remplit date/heure du marché
+      calSection.style.display = 'none';
+      slotConfirmed.classList.remove('visible');
+      const marche = marchesData.find(m => String(m.id) === String(marcheId));
+      if (marche) {
+        selectedDate = marche.date;
+        selectedTime = marche.heure_debut ? marche.heure_debut.slice(0,5) : '09:00';
+      }
+    }
+  };
+
+  // Charge les marchés et construit les options
+  async function chargerMarches() {
+    try {
+      const res = await fetch(CONFIG.backend_url + '/marches');
+      if (!res.ok) throw new Error();
+      marchesData = await res.json();
+    } catch(e) {
+      marchesData = [];
+    }
+
+    const container = document.getElementById('marches-lieu-list');
+
+    if (!marchesData.length) {
+      container.innerHTML = '';
+      selectLieu('givry', null, null);
+      document.getElementById('lieu-givry').classList.add('selected');
+      return;
+    }
+
+    // Présentation option C — ligne avec badge date coloré
+    container.innerHTML = marchesData.map(m => {
+      const d = new Date(m.date + 'T12:00:00');
+      const jour = d.getDate();
+      const moisCourt = d.toLocaleDateString('fr-FR', { month: 'short' })
+        .replace('.','').charAt(0).toUpperCase() + d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.','').slice(1);
+      const debut = m.heure_debut ? m.heure_debut.slice(0,5) : '';
+      const fin   = m.heure_fin   ? m.heure_fin.slice(0,5)   : '';
+      return '<div class="marche-ligne lieu-marche-option"'
+        + ' data-marche-id="' + m.id + '"'
+        + ' data-marche-ville="' + m.ville + '"'
+        + ' onclick="choisirMarche(this)">' 
+        + '<div class="date-badge"><div class="dnum">' + jour + '</div><div class="dmois">' + moisCourt + '</div></div>'
+        + '<div class="ml-info">'
+        + '<div class="ml-ville">Marché de ' + m.ville + '</div>'
+        + '<div class="ml-horaire">' + debut + ' – ' + fin + '</div>'
+        + '</div>'
+        + '<div class="ml-arrow">→</div>'
+        + '</div>';
+    }).join('');
+
+    // Pré-sélection depuis l'URL si demandée
+    if (window._preselectMarche) {
+      const { ville, id } = window._preselectMarche;
+      const marche = id
+        ? marchesData.find(m => String(m.id) === String(id))
+        : marchesData.find(m => m.ville.toLowerCase() === ville.toLowerCase());
+
+      if (marche) {
+        selectLieu('marche', marche.id, marche.ville);
+        setTimeout(() => {
+          document.getElementById('lieu-options').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 400);
+      } else {
+        selectLieu('givry', null, null);
+        document.getElementById('lieu-givry').classList.add('selected');
+      }
+    } else {
+      selectLieu('givry', null, null);
+      document.getElementById('lieu-givry').classList.add('selected');
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // CALENDRIER INTÉGRÉ
+  // ═══════════════════════════════════════════════════════════
+  async function loadDispo() {
+    try {
+      const res = await fetch(CONFIG.backend_url + '/disponibilites');
+      if (!res.ok) throw new Error('Serveur indisponible');
+      dispoData = await res.json();
+      renderCalendar();
+    } catch (e) {
+      document.getElementById('cal-container').innerHTML =
+        '<div class="cal-error">⚠️ Impossible de charger le calendrier. Réessayez dans quelques instants.</div>';
+      console.error(e);
+    }
+  }
+
+  function getJourFr(date) { return JOURS_FR[date.getDay()]; }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateKey(d) { return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+
+  function jourEstDisponible(date) {
+    if (!dispoData) return false;
+    const maintenant = new Date();
+    const limiteMin = new Date(maintenant.getTime() + (dispoData.delai_minimum_heures || 24) * 3600 * 1000);
+    if (date < limiteMin) return false;
+    const limiteMax = new Date();
+    limiteMax.setDate(limiteMax.getDate() + 60);
+    if (date > limiteMax) return false;
+    const key = dateKey(date);
+    if (dispoData.fermetures_exceptionnelles && dispoData.fermetures_exceptionnelles.includes(key)) return false;
+    const jourFr = getJourFr(date);
+    const config = dispoData.jours_horaires[jourFr];
+    if (!config || !config.ouvert || !config.horaires || config.horaires.length === 0) return false;
+    return true;
+  }
+
+  function joursPlein(date) {
+    const key = dateKey(date);
+    const jourFr = getJourFr(date);
+    const config = dispoData.jours_horaires[jourFr];
+    const dejaReserve = (dispoData.compte_par_date && dispoData.compte_par_date[key]) || 0;
+    const totalDemande = qty.standard + qty.familiale;
+    return dejaReserve + totalDemande > config.max_cagettes;
+  }
+
+  function renderCalendar() {
+    const container = document.getElementById('cal-container');
+    const annee = currentMonth.getFullYear();
+    const mois = currentMonth.getMonth();
+    const moisNom = currentMonth.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+    const premier = new Date(annee, mois, 1);
+    let dayOfWeek = premier.getDay();
+    let offset = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+    const dernier = new Date(annee, mois + 1, 0);
+    const nbJours = dernier.getDate();
+    const aujourdhui = new Date();
+    aujourdhui.setHours(0,0,0,0);
+    const moisActuel = new Date(aujourdhui.getFullYear(), aujourdhui.getMonth(), 1);
+    const peutReculer = currentMonth > moisActuel;
+
+    let html = '<div class="cal-wrap">';
+    html += '<div class="cal-header">';
+    html += `<button class="cal-nav" type="button" onclick="window.calPrev()" ${!peutReculer?'disabled':''}>‹</button>`;
+    html += `<span class="cal-month">${moisNom}</span>`;
+    html += '<button class="cal-nav" type="button" onclick="window.calNext()">›</button>';
+    html += '</div>';
+    html += '<div class="cal-grid">';
+    JOURS_AFFICHE.forEach(j => html += `<div class="cal-day-name">${j}</div>`);
+    for (let i = 0; i < offset; i++) html += '<div class="cal-day empty"></div>';
+    for (let j = 1; j <= nbJours; j++) {
+      const d = new Date(annee, mois, j);
+      const key = dateKey(d);
+      let cls = 'cal-day';
+      let clickable = false;
+      if (jourEstDisponible(d)) {
+        if (joursPlein(d)) {
+          cls += ' full';
+        } else {
+          cls += ' available';
+          clickable = true;
+          if (key === selectedDate) cls += ' selected';
+        }
+      } else {
+        cls += ' disabled';
+      }
+      html += `<div class="${cls}" ${clickable ? `onclick="window.calSelect('${key}')"` : ''}>${j}</div>`;
+    }
+    html += '</div>';
+    html += '<div class="cal-legend">';
+    html += '<span class="cal-legend-item"><span class="cal-legend-swatch av"></span>Disponible</span>';
+    html += '<span class="cal-legend-item"><span class="cal-legend-swatch di"></span>Fermé</span>';
+    html += '<span class="cal-legend-item"><span class="cal-legend-swatch fu"></span>Complet</span>';
+    html += '<span class="cal-legend-item"><span class="cal-legend-swatch se"></span>Sélectionné</span>';
+    html += '</div>';
+    html += '<div class="cal-time-section ' + (selectedDate ? 'visible' : '') + '" id="cal-time-section">';
+    html += '<div class="cal-time-title">⏰ Heure de retrait</div>';
+    html += '<div class="cal-times" id="cal-times"></div>';
+    html += '</div>';
+    html += '</div>';
+    container.innerHTML = html;
+    if (selectedDate) renderTimes();
+  }
+
+  function renderTimes() {
+    const d = new Date(selectedDate);
+    const jourFr = getJourFr(d);
+    const config = dispoData.jours_horaires[jourFr];
+    const div = document.getElementById('cal-times');
+    if (!div) return;
+    div.innerHTML = '';
+    config.horaires.forEach(h => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cal-time-btn' + (selectedTime === h ? ' selected' : '');
+      btn.textContent = h;
+      btn.onclick = () => {
+        selectedTime = h;
+        document.querySelectorAll('.cal-time-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        confirmerCreneau();
+      };
+      div.appendChild(btn);
+    });
+  }
+
+  window.calPrev = function() {
+    currentMonth.setMonth(currentMonth.getMonth() - 1);
+    selectedDate = null; selectedTime = null;
+    document.getElementById('slot-confirmed').classList.remove('visible');
+    renderCalendar();
+  };
+
+  window.calNext = function() {
+    currentMonth.setMonth(currentMonth.getMonth() + 1);
+    selectedDate = null; selectedTime = null;
+    document.getElementById('slot-confirmed').classList.remove('visible');
+    renderCalendar();
+  };
+
+  window.calSelect = function(key) {
+    selectedDate = key;
+    selectedTime = null;
+    document.getElementById('slot-confirmed').classList.remove('visible');
+    renderCalendar();
+  };
+
+  function confirmerCreneau() {
+    if (!selectedDate || !selectedTime) return;
+    const d = new Date(selectedDate);
+    const formatted = d.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long' });
+    document.getElementById('creneau-display').textContent = formatted + ' à ' + selectedTime;
+    document.getElementById('slot-confirmed').classList.add('visible');
+  }
+
+  // ═══════════════════════════════════════════════════════════
+  // VALIDATION & ENVOI
+  // ═══════════════════════════════════════════════════════════
+  function validate() {
+    let ok = true;
+    const nameEl  = document.getElementById('name');
+    const phoneEl = document.getElementById('phone');
+    nameEl.classList.remove('error');
+    phoneEl.classList.remove('error');
+    if (!nameEl.value.trim())                                    { nameEl.classList.add('error');  ok = false; }
+    if (phoneEl.value.trim().replace(/[\s\-\+]/g,'').length < 8) { phoneEl.classList.add('error'); ok = false; }
+    if (qty.standard + qty.familiale === 0) { alert('Veuillez sélectionner au moins une cagette.'); ok = false; }
+    if (!selectedLieu) { alert('Veuillez choisir un lieu de retrait.'); ok = false; }
+    if (selectedLieu === 'givry' && (!selectedDate || !selectedTime)) { alert('Veuillez choisir une date et une heure de retrait.'); ok = false; }
+    if (!selectedPay) { alert('Veuillez choisir un mode de paiement.'); ok = false; }
+    const recaptcha = grecaptcha.getResponse();
+    if (!recaptcha) { alert('Veuillez cocher la case "Je ne suis pas un robot".'); ok = false; }
+    return ok;
+  }
+
+  function buildRecap() {
+    const lines = [];
+    if (qty.standard  > 0) lines.push(`${qty.standard}× ${LABELS.standard}`);
+    if (qty.familiale > 0) lines.push(`${qty.familiale}× ${LABELS.familiale}`);
+    const total = qty.standard * PRICES.standard + qty.familiale * PRICES.familiale;
+    return { lines, total };
+  }
+
+  window.submitForm = async function() {
+    if (!validate()) return;
+
+    const name  = document.getElementById('name').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const { lines, total } = buildRecap();
+
+    const btn = document.getElementById('btn-submit');
+    btn.disabled = true;
+    document.getElementById('btn-label').style.display = 'none';
+    document.getElementById('spinner').style.display = 'block';
+
+    const payload = {
+      qty_standard:  qty.standard,
+      qty_familiale: qty.familiale,
+      client_name:   name,
+      client_phone:  phone,
+      date_retrait:  selectedDate,
+      heure_retrait: selectedTime,
+      lieu_retrait:  selectedLieu === 'givry' ? 'domicile' : 'marche',
+      marche_id:     selectedMarcheId   || null,
+      marche_ville:  selectedMarcheVille || null,
+    };
+
+    // Paiement en ligne → Stripe
+    if (selectedPay === 'online') {
+      try {
+        const response = await fetch(`${CONFIG.backend_url}/create-checkout-session`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await response.json();
+        if (data.url) { window.location.href = data.url; return; }
+        throw new Error(data.error || 'Erreur serveur');
+      } catch(err) {
+        btn.disabled = false;
+        document.getElementById('btn-label').style.display = 'block';
+        document.getElementById('spinner').style.display = 'none';
+        alert('Erreur lors de la création du paiement : ' + err.message);
+        return;
+      }
+    }
+
+    // Paiement sur place
+    try {
+      const response = await fetch(`${CONFIG.backend_url}/commande-sur-place`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Erreur serveur');
+    } catch(e) {
+      btn.disabled = false;
+      document.getElementById('btn-label').style.display = 'block';
+      document.getElementById('spinner').style.display = 'none';
+      alert('Erreur : ' + e.message);
+      return;
+    }
+
+    // Écran de succès
+    document.getElementById('form-body').style.display = 'none';
+    document.getElementById('success-screen').classList.add('visible');
+    const dRetrait = new Date(selectedDate);
+    const dateStr = dRetrait.toLocaleDateString('fr-FR', { weekday: 'long', day: '2-digit', month: 'long' });
+    const lieuLabel = selectedLieu === 'givry'
+      ? 'Givry-en-Argonne — 12 rue des Francs Bourgeois'
+      : `Marché de ${selectedMarcheVille}`;
+    document.getElementById('success-msg').textContent =
+      `Merci ${name} ! Votre commande est enregistrée. Vous réglerez sur place.`;
+    document.getElementById('success-detail').innerHTML =
+      `<strong>Récapitulatif :</strong><br/>` +
+      lines.map(l => '• ' + l).join('<br/>') +
+      `<br/><strong>Total :</strong> ${total} €<br/>` +
+      `<strong>Retrait :</strong> ${dateStr} à ${selectedTime}<br/>` +
+      `<strong>Lieu :</strong> ${lieuLabel}<br/>` +
+      `<strong>Contact :</strong> ${phone}`;
+  };
+
+  // Initialisation
+  lireParamsURL();
+  loadDispo();
+  chargerMarches();
+})();
+</script>
+</body>
+</html>
